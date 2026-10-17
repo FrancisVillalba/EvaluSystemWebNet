@@ -93,6 +93,7 @@
         @if (CanSee("Clientes")) { <button class="@(activeMenu == "clientes" ? "active" : "")" type="button" onclick="window.navigateToApp('/clientes')">@AppIcon("clients")<span>Clientes</span></button> }
         @if (CanSee("Impresiones")) { <button class="@(activeMenu == "impresiones" ? "active" : "")" type="button" onclick="window.navigateToApp('/impresiones')">@AppIcon("printer")<span>Impresiones</span></button> }
         @if (CanSee("Control")) { <button class="@(activeMenu == "control" ? "active" : "")" type="button" onclick="window.navigateToApp('/control')">@AppIcon("control")<span>Control</span></button> }
+        @if (allowedModules.Contains("Pagos")) { <button class="@(activeMenu == "pagos" ? "active" : "")" type="button" onclick="window.navigateToApp('/pagos')">@AppIcon("reports")<span>Pagos</span></button> }
         @if (CanSee("Envio")) { <button class="@(activeMenu == "delivery" ? "active" : "")" type="button" onclick="window.navigateToApp('/delivery')">@AppIcon("delivery")<span>Envio</span></button> }
         @if (canSeeReportes) { <button class="@(activeMenu == "reportes" ? "active" : "")" type="button" onclick="window.navigateToApp('/reportes')">@AppIcon("reports")<span>Reportes</span></button> }
         @if (CanSee("Administracion")) { <button class="@(activeMenu == "administracion" ? "active" : "")" type="button" onclick="window.navigateToApp('/administracion')">@AppIcon("admin")<span>Administracion</span></button> }
