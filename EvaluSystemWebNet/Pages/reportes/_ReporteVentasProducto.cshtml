@@ -1,0 +1,17 @@
+<section id="product-sales-panel" class="reports-panel" hidden>
+    <div class="reports-panel-header"><div><h2>Ventas por producto</h2><p>Consultá las ventas y comisiones de cada producto.</p></div></div>
+    <form id="product-sales-filters" class="reports-filters">
+        <label>Fecha desde<input name="dateFrom" type="date" required /></label>
+        <label>Fecha hasta<input name="dateTo" type="date" required /></label>
+        <label>Vendedor<select name="vendedorId" id="product-sales-seller"><option value="">Todos</option></select></label>
+        <label>Producto<select name="productoId" id="product-sales-product"><option value="">Todos</option></select></label>
+    </form>
+    <div id="product-sales-summary" class="reports-summary" role="status" aria-live="polite"></div>
+    <div class="product-sales-toolbar"><div><h3>Detalle de ventas</h3><span id="product-sales-page-info" role="status" aria-live="polite"></span></div><label>Filas por página<select id="product-sales-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select></label></div>
+    <div class="reports-table-wrap product-sales-table-wrap"><table class="reports-table">
+        <thead><tr><th>Pedido / fecha</th><th>Cliente</th><th>Vendedor</th><th>Producto</th><th>Cantidad</th><th>Precio unitario / extra</th><th>Monto de venta</th><th>Comisión</th></tr></thead>
+        <tbody id="product-sales-body"><tr><td colspan="8">Seleccioná los filtros para consultar las ventas.</td></tr></tbody>
+    </table></div>
+    <nav class="product-sales-pagination" aria-label="Páginas de ventas"><span id="product-sales-page-label">Página 1 de 1</span><div><button type="button" id="product-sales-prev" disabled>Anterior</button><span id="product-sales-pages"></span><button type="button" id="product-sales-next" disabled>Siguiente</button></div></nav>
+    <details class="product-sales-help"><summary>Información del reporte</summary><p>Una fila por ítem vendido. El monto incluye el extra del producto. Los totales corresponden a todas las páginas del filtro. La comisión usa la configuración vigente y no representa una comisión pagada. Se excluyen reposiciones, borradores y ventas eliminadas o rechazadas.</p></details>
+</section>

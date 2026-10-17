@@ -4,6 +4,27 @@
     ViewData["Title"] = "Reportes";
     ViewData["ActiveMenu"] = "reportes";
     ViewData["ShellClass"] = "reports-shell";
+    var canViewProductSales = false;
+    var hasOtherReportAccess = false;
+    try
+    {
+        using var permissions = System.Text.Json.JsonDocument.Parse(HttpContext.Session.GetString("BackendPermissions") ?? "[]");
+        foreach (var item in permissions.RootElement.EnumerateArray())
+        {
+            var hasView = item.TryGetProperty("puedeVer", out var view) || item.TryGetProperty("PuedeVer", out view);
+            var hasForm = item.TryGetProperty("formulario", out var form) || item.TryGetProperty("Formulario", out form);
+            if (!hasView || !view.GetBoolean() || !hasForm) continue;
+            var name = form.GetString() ?? "";
+            if (name.Equals("Reporte de ventas por producto", StringComparison.OrdinalIgnoreCase)) canViewProductSales = true;
+            else if (name.StartsWith("Reporte", StringComparison.OrdinalIgnoreCase)) hasOtherReportAccess = true;
+        }
+    }
+    catch (System.Text.Json.JsonException) { }
+    var startWithProductSales = canViewProductSales && !hasOtherReportAccess;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reporte-ventas-producto.css" asp-append-version="true" />
 }
 
 <section class="reports-main">
@@ -13,6 +34,7 @@
             <button type="button" data-report-module="payment-lots">Pagos generados</button>
             <button type="button" data-report-module="shipping">Envio de pedidos</button>
             <button type="button" data-report-module="customer-debt">Cliente estado pago</button>
+            @if (canViewProductSales) { <button type="button" data-report-module="product-sales">Ventas por producto</button> }
             <button type="button" data-report-module="management-summary">Resumen gerencial</button>
         </aside>
 
@@ -21,10 +43,12 @@
         @await Html.PartialAsync("_ReporteEnvioPedidos")
         @await Html.PartialAsync("_ReporteResumenGerencial")
         @await Html.PartialAsync("_ReporteClientesDeuda")
+        @await Html.PartialAsync("_ReporteVentasProducto")
     </div>
 </section>
 
 @section Scripts {
+    <script src="~/js/reporte-ventas-producto.js" asp-append-version="true"></script>
     <script>
         const dateFromInput = document.getElementById("date-from");
         const dateToInput = document.getElementById("date-to");
@@ -665,7 +689,9 @@
             const isShipping = module === "shipping";
             const isManagement = module === "management-summary";
             const isCustomerDebt = module === "customer-debt";
-            document.getElementById("commissions-panel").hidden = isLots || isShipping || isManagement || isCustomerDebt;
+            const isProductSales = module === "product-sales";
+            document.getElementById("product-sales-panel").hidden = !isProductSales;
+            document.getElementById("commissions-panel").hidden = isLots || isShipping || isManagement || isCustomerDebt || isProductSales;
             document.getElementById("management-summary-panel").hidden = !isManagement;
             document.getElementById("shipping-panel").hidden = !isShipping;
             document.getElementById("payment-lots-panel").hidden = !isLots;
@@ -674,7 +700,9 @@
                 button.classList.toggle("active", button.dataset.reportModule === module);
             });
 
-            if (isLots) {
+            if (isProductSales) {
+                window.productSalesReport.load();
+            } else if (isLots) {
                 loadPaymentLots();
             } else if (isShipping) {
                 loadShippingReport();
@@ -802,6 +830,13 @@
             downloadReport(button.dataset.reportFormat, button.dataset.sellerId, button.dataset.sellerName);
         });
 
-        loadOptions().then(loadReport);
+        @if (startWithProductSales)
+        {
+            <text>setReportModule("product-sales");</text>
+        }
+        else
+        {
+            <text>loadOptions().then(loadReport);</text>
+        }
     </script>
 }

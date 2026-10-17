@@ -14,6 +14,21 @@ public class ReportesController : ControllerBase
         _backendApiClient = backendApiClient;
     }
 
+    [HttpGet("ventas-producto/opciones")]
+    public async Task<IActionResult> GetVentasProductoOpciones(CancellationToken cancellationToken)
+    {
+        var result = await _backendApiClient.GetResultAsync<System.Text.Json.JsonElement>("api/Reportes/ventas-producto/opciones", cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : StatusCode(result.StatusCode >= 400 ? result.StatusCode : 502,
+            new { message = result.ErrorMessage ?? "No se pudieron cargar los filtros de ventas por producto." });
+    }
+
+    [HttpGet("ventas-producto")]
+    public async Task<IActionResult> GetVentasProducto(CancellationToken cancellationToken)
+    {
+        var result = await _backendApiClient.GetResultAsync<System.Text.Json.JsonElement>($"api/Reportes/ventas-producto{Request.QueryString}", cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : StatusCode(result.StatusCode >= 400 ? result.StatusCode : 502,
+            new { message = result.ErrorMessage ?? "No se pudo cargar el reporte de ventas por producto." });
+    }
     [HttpGet("opciones")]
     public async Task<ActionResult<object>> GetOptions(CancellationToken cancellationToken)
     {
