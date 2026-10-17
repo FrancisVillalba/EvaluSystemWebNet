@@ -10,28 +10,24 @@
 }
 <section class="reports-main payments-main">
     <header class="payments-header">
-        <div><p class="eyebrow">Administración de pagos</p><h1>Pagos</h1><p>Revisá los pagos recibidos y hacé seguimiento de las observaciones.</p></div>
+        <div><p class="eyebrow">Administración de pagos</p><h1>Pagos</h1><p>Revisá los pagos recibidos y clasificalos como correctos o incorrectos.</p></div>
     </header>
-    <div class="payments-overview" aria-label="Resumen de la vista seleccionada">
-        <article><span>Pedidos en esta vista</span><strong id="payment-count">—</strong><small id="payment-view-label">Pendientes de revisión</small></article>
-        <article><span>Importe pagado</span><strong id="payment-total">—</strong><small>Según los filtros aplicados</small></article>
-        <article class="payments-guide"><span>Tu próximo paso</span><p id="payment-guide">Verificá el comprobante y marcá OK. Si hay un problema, registrá el motivo.</p></article>
-    </div>
     <section class="payments-workspace" aria-label="Revisión de pagos">
         <nav class="payments-tabs" aria-label="Estado de revisión">
             <button type="button" class="active" data-payment-state="PENDIENTE" aria-pressed="true">Pendientes de revisión</button>
-            <button type="button" data-payment-state="PROBLEMA" aria-pressed="false">Con problemas</button>
-            <button type="button" data-payment-state="OK" aria-pressed="false">Aprobados</button>
+            <button type="button" data-payment-state="PROBLEMA" aria-pressed="false">Incorrectos</button>
+            <button type="button" data-payment-state="OK" aria-pressed="false">Correctos</button>
         </nav>
         <form id="payment-filters" class="payments-filters">
             <input name="estado" type="hidden" value="PENDIENTE" />
-            <label class="payments-search">Buscar cliente<input name="cliente" type="search" placeholder="Escribí el nombre del cliente" /></label>
-            <label>Pedido desde<input name="dateFrom" type="date" /></label>
-            <label>Hasta<input name="dateTo" type="date" /></label>
-            <button class="payments-button payments-primary" type="submit">Aplicar filtros</button>
-            <button class="payments-reset" type="button" id="reset-filters">Limpiar</button>
+            <label>Fecha desde<input name="dateFrom" type="date" /></label>
+            <label>Fecha hasta<input name="dateTo" type="date" /></label>
+            <label>Cliente<input name="cliente" type="search" placeholder="Nombre del cliente" /></label>
+            <label>Estado de pago<select aria-label="Estado de pago: solo pagados" disabled><option>Pagado</option></select></label>
+            <label>Forma de pago<select name="formaPagoId" id="payment-method-filter"><option value="">Todas</option></select></label>
+            <label>Vendedor<select name="vendedorId" id="payment-seller-filter"><option value="">Todos</option></select></label>
         </form>
-        <div class="payments-list-heading"><h2 id="payment-list-title">Pendientes de revisión</h2><p id="payment-summary" role="status" aria-live="polite"></p><button class="payments-button payments-secondary" type="button" id="export-problems" hidden>Exportar problemas Excel (.xlsx)</button></div>
+        <div class="payments-list-heading"><h2 id="payment-list-title">Pendientes de revisión</h2><p id="payment-summary" role="status" aria-live="polite"></p><button class="payments-button payments-secondary" type="button" id="export-problems" hidden>Descargar incorrectos PDF</button></div>
         <div class="payments-table-wrap"><table class="payments-table">
             <thead><tr><th>Cliente / pedido</th><th>Importe</th><th>Comprobantes</th><th>Revisión</th><th>Acciones</th></tr></thead>
             <tbody id="payment-rows"></tbody>
@@ -41,12 +37,12 @@
 </section>
 <dialog id="payment-dialog" class="payments-dialog" aria-labelledby="payment-dialog-title" aria-describedby="payment-dialog-context">
     <form id="payment-review-form">
-        <header><div><p class="eyebrow">Revisión de pago</p><h2 id="payment-dialog-title">Registrar problema</h2></div><button class="payments-close" id="close-review" type="button" aria-label="Cerrar">×</button></header>
+        <header><div><p class="eyebrow">Revisión de pago</p><h2 id="payment-dialog-title">Marcar pago como incorrecto</h2></div><button class="payments-close" id="close-review" type="button" aria-label="Cerrar">×</button></header>
         <p id="payment-dialog-context" class="payments-dialog-context"></p>
-        <label for="payment-comment">¿Qué problema encontraste?</label>
+        <label for="payment-comment">¿Por qué el pago es incorrecto?</label>
         <textarea id="payment-comment" required maxlength="2000" rows="5" placeholder="Ej.: el importe del comprobante no coincide con el pago registrado."></textarea>
         <p class="payments-comment-help">El comentario quedará guardado para su seguimiento. <span id="payment-comment-count">0 / 2000</span></p>
-        <footer><button class="payments-button payments-secondary" id="cancel-review" type="button">Cancelar</button><button class="payments-button payments-primary" type="submit">Guardar problema</button></footer>
+        <footer><button class="payments-button payments-secondary" id="cancel-review" type="button">Cancelar</button><button class="payments-button payments-primary" type="submit">Guardar como incorrecto</button></footer>
     </form>
 </dialog>
 @section Scripts {

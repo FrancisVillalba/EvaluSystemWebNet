@@ -9,20 +9,14 @@
 .payments-secondary:hover { background:#f2f7f9; }
 .payments-main button:disabled,.payments-dialog button:disabled { opacity:.5; cursor:default; }
 .payments-main :is(button,input,a):focus-visible,.payments-dialog :is(button,textarea):focus-visible { outline:3px solid #69bbce; outline-offset:3px; }
-.payments-overview { display:grid; grid-template-columns:1fr 1.2fr 1.5fr; gap:16px; margin-bottom:24px; }
-.payments-overview article { padding:20px 24px; border:1px solid #dfe8ed; border-radius:12px; background:#fff; display:flex; flex-direction:column; gap:8px; }
-.payments-overview span { font-size:.8rem; color:#607885; font-weight:650; }
-.payments-overview strong { font-size:1.8rem; letter-spacing:-.04em; color:#173b49; line-height:1.3; overflow-wrap:anywhere; }
-.payments-overview small { font-size:.77rem; color:#7a8d97; }
-.payments-overview .payments-guide { background:#edf6f7; border-color:#d7e9ec; }
-.payments-guide p { font-size:.9rem; color:#345b67; line-height:1.6; margin:0; }
 .payments-workspace { background:white; border:1px solid #dfe8ed; border-radius:12px; overflow:hidden; }
 .payments-tabs { display:flex; gap:24px; padding:0 24px; border-bottom:1px solid #e5edf1; overflow-x:auto; }
 .payments-tabs button { background:none; border:0; border-bottom:3px solid transparent; padding:19px 0 16px; font:inherit; font-size:.88rem; font-weight:650; color:#71838e; cursor:pointer; white-space:nowrap; }
 .payments-tabs button.active { border-bottom-color:#0c7181; color:#0c5f72; }
-.payments-filters { display:grid; grid-template-columns:minmax(200px,1.8fr) repeat(2,minmax(140px,1fr)) auto auto; gap:14px; align-items:end; margin:0; padding:24px; border-bottom:1px solid #eef2f5; }
+.payments-filters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:16px; align-items:end; margin:0 24px; padding:20px; border:1px solid #dce7ee; border-radius:12px; background:#f7fafb; }
 .payments-filters label,.payments-dialog label { display:grid; gap:8px; font-size:.78rem; font-weight:700; color:#48616f; }
-.payments-filters input { width:100%; min-height:42px; border:1px solid #d5e0e6; border-radius:8px; padding:10px 12px; font:inherit; font-weight:400; color:#254454; background:#fff; }
+.payments-filters input,.payments-filters select { box-sizing:border-box; width:100%; min-width:0; min-height:42px; border:1px solid #d5e0e6; border-radius:8px; padding:10px 12px; font:inherit; font-weight:400; color:#254454; background:#fff; }
+.payments-filters select:disabled { color:#647986; background:#eef3f6; opacity:1; }
 .payments-reset { border:0; background:none; color:#647b88; padding:12px 4px; cursor:pointer; font:inherit; font-size:.8rem; }
 .payments-list-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:20px 24px; }
 .payments-list-heading h2 { font-size:1rem; color:#254454; margin:0; }
@@ -67,5 +61,5 @@
 .payments-comment-help { display:flex; gap:16px; justify-content:space-between; font-size:.72rem; color:#82949e; line-height:1.5; }
 .payments-comment-help span { white-space:nowrap; }
 .payments-dialog footer { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
-@media(max-width:1100px) { .payments-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .payments-search { grid-column:1/-1; } .payments-overview { grid-template-columns:1fr 1fr; } .payments-overview .payments-guide { grid-column:1/-1; } .payments-table td,.payments-table th { padding-inline:16px; } }
-@media(max-width:640px) { .payments-header { align-items:flex-start; flex-direction:column; gap:16px; } .payments-overview { gap:10px; } .payments-overview article { padding:16px; } .payments-overview strong { font-size:1.3rem; } .payments-tabs { padding-inline:16px; gap:20px; } .payments-tabs button { font-size:.78rem; } .payments-filters { padding:16px; } .payments-list-heading { align-items:flex-start; flex-direction:column; padding:16px; } .payments-table { min-width:850px; } .payments-pagination { padding:16px; flex-wrap:wrap; } }
+@media(max-width:1100px) { .payments-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .payments-search { grid-column:1/-1; } .payments-table td,.payments-table th { padding-inline:16px; } }
+@media(max-width:640px) { .payments-header { align-items:flex-start; flex-direction:column; gap:16px; } .payments-tabs { padding-inline:16px; gap:20px; } .payments-tabs button { font-size:.78rem; } .payments-filters { padding:16px; } .payments-list-heading { align-items:flex-start; flex-direction:column; padding:16px; } .payments-table { min-width:850px; } .payments-pagination { padding:16px; flex-wrap:wrap; } }

@@ -14,13 +14,23 @@ public class PagosController : ControllerBase
         _backendApiClient = backendApiClient;
     }
 
-    [HttpGet("revision-pagos/problemas/excel")]
+    public record PagoPdfDto(string FileName, string ContentType, string Bytes);
+
+    [HttpGet("opciones")]
+    public async Task<IActionResult> GetOpciones(CancellationToken cancellationToken)
+    {
+        var result = await _backendApiClient.GetResultAsync<System.Text.Json.JsonElement>("api/Pagos/opciones", cancellationToken);
+        return result.IsSuccess ? Ok(result.Value)
+            : StatusCode(502, new { message = result.ErrorMessage ?? "No se pudieron cargar los filtros de pagos." });
+    }
+
+    [HttpGet("revision-pagos/incorrectos/pdf")]
     public async Task<IActionResult> ExportProblemasPago(CancellationToken cancellationToken)
     {
-        var result = await _backendApiClient.GetResultAsync<ExcelFileDto>(
-            $"api/Pagos/revision-pagos/problemas/excel{Request.QueryString}", cancellationToken);
+        var result = await _backendApiClient.GetResultAsync<PagoPdfDto>(
+            $"api/Pagos/revision-pagos/incorrectos/pdf{Request.QueryString}", cancellationToken);
         if (!result.IsSuccess || result.Value is null || string.IsNullOrWhiteSpace(result.Value.Bytes))
-            return StatusCode(502, new { message = result.ErrorMessage ?? "No se pudo exportar el reporte de problemas." });
+            return StatusCode(502, new { message = result.ErrorMessage ?? "No se pudo exportar el reporte de pagos incorrectos." });
         return File(Convert.FromBase64String(result.Value.Bytes), result.Value.ContentType, result.Value.FileName);
     }
 
