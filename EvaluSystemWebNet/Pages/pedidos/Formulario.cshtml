@@ -1,4 +1,4 @@
-@page
+﻿@page
 @{
     var embedded = string.Equals(Request.Query["embedded"], "1", StringComparison.OrdinalIgnoreCase);
     Layout = embedded ? "_ModalLayout" : "_AppLayout";
@@ -10,7 +10,6 @@
 <section class="entry-main @(embedded ? "entry-main-embedded" : "")">
             <form id="order-form" class="entry-form">
                 <input type="hidden" id="order-id" />
-                <input type="hidden" id="order-date" />
                 <input type="hidden" id="order-status" />
 
                 <div class="entry-top-row">
@@ -43,6 +42,11 @@
                                     <select id="order-seller" required>
                                         <option value="">Seleccionar vendedor</option>
                                     </select>
+                                </label>
+
+                                <label class="field" for="order-date">
+                                    Fecha de carga
+                                    <input id="order-date" required type="date" />
                                 </label>
 
                                 <label class="field" for="order-delivery">
@@ -1453,12 +1457,16 @@
             const headerStateId = saleStatusSelect.value;
 
 
+            const loadDateInput = document.getElementById("order-date");
+            if (!loadDateInput.reportValidity()) return;
+
             const payload = {
                 clienteId: Number(clientSelect.value),
                 formaPagoId: persistedPayment?.formaPagoId || paymentMethodSelect.value,
                 vendedorId: Number(sellerSelect.value),
                 montoPagado: persistedPayment?.montoPagado ?? 0,
                 estadoPagadoId: persistedPayment?.estadoPagadoId || null,
+                fechaCarga: loadDateInput.value,
                 fechaEntrega: document.getElementById("order-delivery").value || null,
                 comprobantePago: persistedPayment?.comprobantePago || null,
                 comprobantePagoNombre: persistedPayment?.comprobantePagoNombre || null,

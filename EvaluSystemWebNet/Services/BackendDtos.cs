@@ -1,4 +1,4 @@
-namespace EvaluSystemWebNet.Services;
+﻿namespace EvaluSystemWebNet.Services;
 
 public record PagedResponse<T>(
     IEnumerable<T> Items,
@@ -570,7 +570,10 @@ public record VentaImpresionCompletaRequest(
     string? MetodoEntrega,
     bool Reposicion,
     string? EstadoVentaId,
-    IEnumerable<VentaImpresionDetalleCreateRequest> Detalles);
+    IEnumerable<VentaImpresionDetalleCreateRequest> Detalles)
+{
+    public DateTime? FechaCarga { get; init; }
+}
 
 public record VentaImpresionDetalleCreateRequest(
     int ProductoId,
@@ -599,7 +602,10 @@ public record VentaImpresionCompletaUpdateRequest(
     string? EstadoVentaId,
     DateTime? FechaModificacion,
     bool CambiarEstado,
-    IEnumerable<VentaImpresionDetalleUpdateRequest> Detalles);
+    IEnumerable<VentaImpresionDetalleUpdateRequest> Detalles)
+{
+    public DateTime? FechaCarga { get; init; }
+}
 
 public record ActualizarPagoVentaRequest(
     string FormaPagoId,

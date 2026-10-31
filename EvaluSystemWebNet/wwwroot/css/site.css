@@ -1,4 +1,4 @@
-.dashboard-detail-trigger,
+﻿.dashboard-detail-trigger,
 .dashboard-client-trigger { cursor: pointer; }
 
 .dashboard-detail-trigger:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.9); outline-offset: -5px; }
@@ -1066,7 +1066,7 @@ body.modal-page-body {
 }
 
 .order-data-group {
-  grid-template-columns: minmax(190px, 1.05fr) minmax(190px, 1.05fr) minmax(170px, 0.95fr) minmax(118px, 0.42fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 .order-field-group legend {
   grid-column: 1 / -1;
