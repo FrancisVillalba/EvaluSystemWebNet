@@ -203,9 +203,15 @@
         </header>
 
         <div class="payment-modal-body">
-            <div class="payment-modal-total">
-                <span>Pagado hasta el momento</span>
-                <strong id="payment-modal-current-total">Gs. 0</strong>
+            <div class="payment-modal-summary">
+                <div class="payment-modal-total">
+                    <span>Pagado hasta el momento</span>
+                    <strong id="payment-modal-current-total">Gs. 0</strong>
+                </div>
+                <div class="payment-modal-total payment-modal-pending">
+                    <span>Pendiente de pago</span>
+                    <strong id="payment-modal-pending-total">Gs. 0</strong>
+                </div>
             </div>
 
             <div class="payment-modal-fields">
@@ -321,6 +327,7 @@
         const modalPaymentProofName = document.getElementById("modal-payment-proof-name");
         const modalPaymentProofLabel = document.getElementById("modal-payment-proof-label");
         const paymentModalCurrentTotal = document.getElementById("payment-modal-current-total");
+        const paymentModalPendingTotal = document.getElementById("payment-modal-pending-total");
         const stateNextAction = document.getElementById("state-next-action");
         const stateDeleteAction = document.getElementById("state-delete-action");
         const orderBudgetAction = document.getElementById("order-budget-action");
@@ -1129,6 +1136,7 @@
                 persistedPayment = {
                     formaPagoId: order.formaPagoId || "",
                     montoPagado: order.montoPagado ?? 0,
+                    totalVenta: order.totalVenta ?? 0,
                     estadoPagadoId: order.estadoPagadoId || null,
                     comprobantePago: order.comprobantePago || null,
                     comprobantePagoNombre: order.comprobantePagoNombre || null
@@ -1259,7 +1267,10 @@
                 return;
             }
 
-            paymentModalCurrentTotal.textContent = `Gs. ${numberValue(document.getElementById("paid-amount").value).toLocaleString("es-PY")}`;
+            const paid = numberValue(persistedPayment?.montoPagado ?? 0);
+            const pending = Math.max(0, numberValue(persistedPayment?.totalVenta ?? 0) - paid);
+            paymentModalCurrentTotal.textContent = `Gs. ${paid.toLocaleString("es-PY")}`;
+            paymentModalPendingTotal.textContent = `Gs. ${pending.toLocaleString("es-PY")}`;
             modalPaymentMethod.innerHTML = selectOptions(
                 formOptions.formasPago.map(item => ({ value: item.id, label: item.nombre || item.id })),
                 paymentMethodSelect.value,
