@@ -8,6 +8,7 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/control.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pagos.css" asp-append-version="true" />
 }
 
 <section class="orders-main">
@@ -25,6 +26,8 @@
                             </svg>
                             <span>Cargar pedido</span>
                         </button>
+                        <button id="open-multiple-payment" class="orders-export" type="button" disabled>Pago múltiple</button>
+                        <button id="clear-payment-selection" class="orders-export" type="button" hidden>Limpiar selección</button>
                         <button id="download-orders-excel" class="orders-export" type="button">
                             <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                 <path d="M14 3v4a2 2 0 0 0 2 2h4" />
@@ -100,6 +103,7 @@
                         <table class="orders-table team-sales-table orders-financial-table">
                             <thead>
                                 <tr>
+                                    <th scope="col" class="orders-payment-select" title="Seleccionar pedidos para un pago múltiple">Pago</th>
                                     <th>Pedido</th>
                                     <th>Fecha carga</th>
                                     <th>Cliente</th>
@@ -138,6 +142,47 @@
                 </section>
             </section>
 </section>
+
+<dialog id="multiple-payment-dialog" class="payments-dialog multiple-payment-dialog" aria-labelledby="multiple-payment-title">
+    <form id="multiple-payment-form">
+        <header class="multiple-payment-header">
+            <h2 id="multiple-payment-title">Registrar pago múltiple</h2>
+            <button id="close-multiple-payment" class="payments-close" type="button" aria-label="Cerrar">×</button>
+        </header>
+        <div class="multiple-payment-fields">
+            <div>
+                <label for="multiple-payment-total">Importe recibido (Gs.)</label>
+                <input id="multiple-payment-total" name="total" type="text" inputmode="decimal" required />
+            </div>
+            <div>
+                <label for="multiple-payment-method">Forma de pago</label>
+                <select id="multiple-payment-method" name="method" required></select>
+            </div>
+            <div class="multiple-payment-proof-field">
+                <label id="multiple-payment-proof-label" for="multiple-payment-proof">Comprobante</label>
+                <input id="multiple-payment-proof" name="proof" type="file" />
+            </div>
+        </div>
+        <section class="multiple-payment-distribution" aria-labelledby="multiple-payment-orders-title">
+            <h3 id="multiple-payment-orders-title">Distribución por pedido</h3>
+            <div class="payments-table-wrap" tabindex="0" role="region" aria-labelledby="multiple-payment-orders-title">
+                <table class="payments-table">
+                    <thead><tr><th scope="col">Pedido / cliente</th><th scope="col">Saldo pendiente</th><th scope="col">Aplicar (Gs.)</th></tr></thead>
+                    <tbody id="multiple-payment-orders"></tbody>
+                </table>
+            </div>
+        </section>
+        <div id="multiple-payment-balance" class="multiple-payment-summary" role="status" aria-atomic="true">
+            <div><span>Distribuido</span><strong id="multiple-payment-distributed"></strong></div>
+            <div><span id="multiple-payment-remainder-label">Por distribuir</span><strong id="multiple-payment-remainder"></strong></div>
+        </div>
+        <p id="multiple-payment-error" role="alert"></p>
+        <footer>
+            <button id="cancel-multiple-payment" class="payments-button payments-secondary" type="button">Cancelar</button>
+            <button id="save-multiple-payment" class="payments-button payments-primary" type="submit">Registrar pago</button>
+        </footer>
+    </form>
+</dialog>
 
 <div id="order-form-modal" class="order-form-modal" hidden>
     <div class="order-form-modal-backdrop" data-order-modal-close></div>
@@ -312,15 +357,230 @@
             return params;
         }
 
+        const paymentSelection = new Map();
+        const paymentButton = document.getElementById("open-multiple-payment");
+        const clearPaymentSelection = document.getElementById("clear-payment-selection");
+        const paymentDialog = document.getElementById("multiple-payment-dialog");
+        const paymentForm = document.getElementById("multiple-payment-form");
+        const paymentTotal = paymentForm.elements.total;
+        const paymentMethod = paymentForm.elements.method;
+        const paymentProof = paymentForm.elements.proof;
+        const paymentRows = document.getElementById("multiple-payment-orders");
+        const paymentBalance = document.getElementById("multiple-payment-balance");
+        const paymentDistributed = document.getElementById("multiple-payment-distributed");
+        const paymentRemainderLabel = document.getElementById("multiple-payment-remainder-label");
+        const paymentRemainder = document.getElementById("multiple-payment-remainder");
+        const paymentError = document.getElementById("multiple-payment-error");
+        const paymentSubmit = document.getElementById("save-multiple-payment");
+        const cents = value => Math.round(Number(value) * 100);
+        const pendingCents = order => cents(order.totalVenta) - cents(order.montoPagado);
+        const paymentAmount = amount => (amount / 100).toLocaleString("es-PY", { maximumFractionDigits: 2 });
+        const paymentMoney = amount => `Gs. ${paymentAmount(amount)}`;
+
+        function readPaymentCents(value) {
+            const match = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/.exec(value.trim());
+            if (!match) return NaN;
+            const amount = Number(match[1].replaceAll(".", "")) * 100 + Number((match[2] || "").padEnd(2, "0"));
+            return Number.isSafeInteger(amount) ? amount : NaN;
+        }
+
+        function validatePaymentAmount(input, amount) {
+            const max = Number(input.dataset.maxCents);
+            const message = !Number.isFinite(amount) || amount <= 0
+                ? "Ingresá un importe mayor que cero. Ejemplo: 150.000 o 150.000,50."
+                : amount > max ? `El importe supera el saldo de ${paymentMoney(max)}.` : "";
+            input.setCustomValidity(message);
+            return message === "";
+        }
+        const canSelectForPayment = order => order.estadoVentaId !== "XX" && pendingCents(order) > 0;
+        let paymentMethods = [];
+        let paymentAttempt = null;
+        let savingPayment = false;
+
+        function updatePaymentSelection() {
+            const count = paymentSelection.size;
+            paymentButton.disabled = count < 2;
+            paymentButton.textContent = count ? `Pago múltiple (${count})` : "Pago múltiple";
+            clearPaymentSelection.hidden = count === 0;
+        }
+
+        function updatePaymentProofRequirement() {
+            const name = paymentMethod.selectedOptions[0]?.textContent;
+            paymentProof.required = name?.trim().toLocaleLowerCase("es") === "transferencia";
+            document.getElementById("multiple-payment-proof-label").textContent =
+                paymentProof.required ? "Comprobante (obligatorio)" : "Comprobante (opcional)";
+        }
+
+        function updatePaymentDistribution() {
+            const received = readPaymentCents(paymentTotal.value);
+            let valid = validatePaymentAmount(paymentTotal, received);
+            let distributed = 0;
+            for (const input of paymentRows.querySelectorAll("input")) {
+                const amount = readPaymentCents(input.value);
+                valid = validatePaymentAmount(input, amount) && valid;
+                distributed += Number.isFinite(amount) ? amount : 0;
+            }
+            const difference = (Number.isFinite(received) ? received : 0) - distributed;
+            const balanced = valid && distributed > 0 && difference === 0;
+            paymentDistributed.textContent = paymentMoney(distributed);
+            paymentRemainderLabel.textContent = difference < 0 ? "Exceso" : "Por distribuir";
+            paymentRemainder.textContent = paymentMoney(Math.abs(difference));
+            paymentBalance.classList.toggle("is-balanced", balanced);
+            paymentBalance.classList.toggle("is-over", difference < 0);
+            paymentSubmit.disabled = savingPayment || !balanced;
+        }
+
+        body.addEventListener("change", event => {
+            const checkbox = event.target.closest("[data-payment-order]");
+            if (!checkbox) return;
+            const id = checkbox.dataset.paymentOrder;
+            if (!checkbox.checked) {
+                paymentSelection.delete(id);
+            } else if (paymentSelection.size >= 100) {
+                checkbox.checked = false;
+                showToast("Puede seleccionar hasta 100 pedidos por pago.", "error");
+            } else {
+                paymentSelection.set(id, orders.find(order => String(order.id) === id));
+            }
+            updatePaymentSelection();
+        });
+
+        clearPaymentSelection.addEventListener("click", () => {
+            paymentSelection.clear();
+            renderOrders();
+        });
+
+        paymentButton.addEventListener("click", () => {
+            paymentForm.reset();
+            paymentError.textContent = "";
+            paymentMethod.innerHTML = '<option value="">Seleccionar</option>' + paymentMethods.map(method =>
+                `<option value="${escapeHtml(method.id)}">${escapeHtml(method.nombre || method.id)}</option>`).join("");
+            paymentRows.innerHTML = [...paymentSelection].map(([id, order]) => {
+                const saldo = pendingCents(order);
+                return `<tr>
+                    <td><strong>#${escapeHtml(id)}</strong> ${escapeHtml(order.client)}</td>
+                    <td>${paymentMoney(saldo)}</td>
+                    <td><input type="text" inputmode="decimal" aria-label="Importe para el pedido ${escapeHtml(id)}"
+                        data-order-id="${escapeHtml(id)}" data-max-cents="${saldo}" required value="${paymentAmount(saldo)}" /></td>
+                </tr>`;
+            }).join("");
+            paymentTotal.value = paymentAmount([...paymentSelection.values()].reduce((sum, order) => sum + pendingCents(order), 0));
+            updatePaymentProofRequirement();
+            updatePaymentDistribution();
+            paymentDialog.showModal();
+            paymentTotal.focus();
+        });
+
+        paymentForm.addEventListener("input", () => {
+            paymentError.textContent = "";
+            updatePaymentDistribution();
+        });
+        paymentForm.addEventListener("focusout", event => {
+            const input = event.target;
+            if (input !== paymentTotal && !input.matches("[data-order-id]")) return;
+            const amount = readPaymentCents(input.value);
+            if (Number.isFinite(amount)) input.value = paymentAmount(amount);
+        });
+
+        paymentMethod.addEventListener("change", updatePaymentProofRequirement);
+        for (const id of ["cancel-multiple-payment", "close-multiple-payment"]) {
+            document.getElementById(id).addEventListener("click", () => {
+                if (!savingPayment) paymentDialog.close();
+            });
+        }
+        paymentDialog.addEventListener("cancel", event => {
+            if (savingPayment) event.preventDefault();
+        });
+
+        paymentForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (savingPayment || paymentSubmit.disabled || !paymentForm.reportValidity()) return;
+
+            const inputs = [...paymentRows.querySelectorAll("input")];
+            const payload = {
+                formaPagoId: paymentMethod.value,
+                montoTotal: readPaymentCents(paymentTotal.value) / 100,
+                aplicaciones: inputs.map(input => ({
+                    ventaImpresionId: Number(input.dataset.orderId),
+                    monto: readPaymentCents(input.value) / 100
+                }))
+            };
+            const file = paymentProof.files[0];
+            const signature = JSON.stringify(payload);
+            if (paymentAttempt?.signature !== signature || paymentAttempt.file !== file) {
+                const bytes = crypto.getRandomValues(new Uint8Array(16));
+                bytes[6] = (bytes[6] & 15) | 64;
+                bytes[8] = (bytes[8] & 63) | 128;
+                const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+                const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+                paymentAttempt = { signature, file, id, proof: null };
+            }
+
+            savingPayment = true;
+            paymentError.textContent = "";
+            updatePaymentDistribution();
+            const fields = [...paymentForm.elements].filter(field => field !== paymentSubmit);
+            fields.forEach(field => field.disabled = true);
+            try {
+                if (file && !paymentAttempt.proof) {
+                    const formData = new FormData();
+                    formData.append("archivo", file);
+                    formData.append("carpeta", "comprobantes-pago");
+                    const upload = await fetch("/api/archivos/upload", { method: "POST", body: formData });
+                    const uploaded = await upload.json();
+                    if (!upload.ok || !uploaded.ruta) {
+                        throw new Error(uploaded.message || "No se pudo subir el comprobante.");
+                    }
+                    paymentAttempt.proof = {
+                        rutaComprobante: uploaded.ruta,
+                        nombreComprobante: uploaded.nombreDescarga || uploaded.nombreOriginal || file.name
+                    };
+                }
+                const response = await fetch("/api/pedidos/pagos-multiples", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ...payload, pagoMultipleId: paymentAttempt.id, ...paymentAttempt.proof })
+                });
+                if (!response.ok) {
+                    const error = await response.json().catch(() => null);
+                    throw new Error(error?.message || (response.status === 403
+                        ? "No tenés permiso para registrar este pago."
+                        : "No se pudo confirmar el pago. Reintentá con la misma distribución."));
+                }
+                paymentDialog.close();
+                paymentAttempt = null;
+                paymentSelection.clear();
+                renderOrders();
+                showToast("Pago múltiple registrado.", "success");
+                await loadOrders();
+            } catch (error) {
+                paymentError.textContent = error.message;
+            } finally {
+                fields.forEach(field => field.disabled = false);
+                savingPayment = false;
+                updatePaymentDistribution();
+            }
+        });
+
         function renderOrders() {
+            for (const order of orders) {
+                const id = String(order.id);
+                if (!paymentSelection.has(id)) continue;
+                if (canSelectForPayment(order)) paymentSelection.set(id, order);
+                else paymentSelection.delete(id);
+            }
+            updatePaymentSelection();
             if (!orders.length) {
-                body.innerHTML = `<tr><td colspan="10">No hay pedidos para los filtros seleccionados.</td></tr>`;
+                body.innerHTML = `<tr><td colspan="11">No hay pedidos para los filtros seleccionados.</td></tr>`;
             } else {
                 body.innerHTML = orders.map(order => {
                     const details = Array.isArray(order.details) ? order.details : [];
                     const sellerName = shortPersonName(order.seller) || order.seller || "-";
                     return `
                 <tr class="${order.reposicion ? "order-replacement-row" : ""}">
+                    <td class="orders-payment-select">${canSelectForPayment(order)
+                        ? `<input type="checkbox" data-payment-order="${escapeHtml(order.id)}" aria-label="Seleccionar pedido ${escapeHtml(order.id)} para el pago" ${paymentSelection.has(String(order.id)) ? "checked" : ""} />`
+                        : ""}</td>
                     <td>${escapeHtml(order.id)}</td>
                     <td>${escapeHtml(order.date)}</td>
                     <td class="orders-strong">${escapeHtml(order.client)}</td>
@@ -530,6 +790,7 @@
 
                 const options = await response.json();
                 filterClients = options.clientes || [];
+                paymentMethods = options.formasPago || [];
                 currentUserId = options.usuarioActualId || null;
                 canViewAllOrders = options.puedeVerTodosPedidos === true;
                 canViewUserSales = options.puedeVerVentasUsuario === true;

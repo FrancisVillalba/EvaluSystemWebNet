@@ -48,6 +48,22 @@
             method.disabled = false; seller.disabled = false;
         } catch (error) { showToast(error.message, 'error'); }
     }
+    function multiplePaymentDetails(payment, currentOrderId) {
+        const applications = payment.aplicaciones.map(application => {
+            const current = application.pedidoId === currentOrderId;
+            return `<li${current ? ' class="payments-current-order"' : ''}>
+                <span>Pedido #${escape(application.pedidoId)}${current ? ' · Este pedido' : ''}</span>
+                <span>${money(application.monto)}</span>
+            </li>`;
+        }).join('');
+        return `<details class="payments-multiple">
+            <summary>Pago múltiple · ${payment.aplicaciones.length} pedidos</summary>
+            <p class="payments-multiple-ref" title="${escape(payment.referencia)}">Ref. ${escape(payment.referencia.slice(0, 8).toUpperCase())} · ${escape(date(payment.fecha))}</p>
+            <ul>${applications}</ul>
+            <p class="payments-multiple-total">Total del pago <strong>${money(payment.total)}</strong></p>
+        </details>`;
+    }
+
     function render() {
         summary.textContent = `${rows.length} pedidos encontrados`;
         page = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
@@ -57,8 +73,10 @@
                 const query = new URLSearchParams({ ruta: proof.ruta, inline: 'true', nombreDescarga: proof.nombre || '' });
                 return `<a class="payments-proof" href="/api/archivos/download?${escape(query)}" target="_blank" rel="noopener" aria-label="Abrir comprobante ${index + 1} del pedido ${p.pedidoId}">↗ Comprobante ${index + 1}</a>`;
             }).join('');
+            const multiplePayments = (p.pagosMultiples || [])
+                .map(payment => multiplePaymentDetails(payment, p.pedidoId)).join('');
             const badge = r.estado === 'OK' ? ['ok', 'Correcto'] : r.estado === 'PROBLEMA' ? ['problem', 'Incorrecto'] : ['pending', 'Por revisar'];
-            return `<tr><td><strong>${escape(r.cliente)}</strong><div class="payments-order"><span>#${p.pedidoId}</span><span>${escape(date(p.fecha))}</span></div><small>Vendedor: ${escape(p.vendedor)}</small></td><td class="payments-amount"><strong>${money(p.montoPagado)}</strong><small>Total: ${money(p.totalVenta)}</small></td><td>${proofs || '<span class="payments-muted">Sin comprobante</span>'}</td><td><span class="payments-badge payments-badge-${badge[0]}">${badge[1]}</span>${r.comentario ? `<p class="payments-note">${escape(r.comentario)}</p>` : ''}<small>${escape(date(r.fechaRevision))}${r.usuarioNombre ? ` · ${escape(r.usuarioNombre)}` : ''}</small></td><td>${r.estado !== 'OK' ? `<div class="payments-actions"><button class="payments-action payments-action-ok" type="button" data-ok="${p.pedidoId}" aria-label="Marcar como correcto el pago del pedido ${p.pedidoId}">Correcto</button><button class="payments-action payments-action-problem" type="button" data-problem="${p.pedidoId}" aria-label="${r.estado === 'PROBLEMA' ? 'Editar el motivo del pago incorrecto' : 'Marcar como incorrecto el pago'} del pedido ${p.pedidoId}">${r.estado === 'PROBLEMA' ? 'Editar' : 'Incorrecto'}</button></div>` : '<span class="payments-muted">Revisión completada</span>'}</td></tr>`;
+            return `<tr><td><strong>${escape(r.cliente)}</strong><div class="payments-order"><span>#${p.pedidoId}</span><span>${escape(date(p.fecha))}</span></div><small>Vendedor: ${escape(p.vendedor)}</small></td><td class="payments-amount"><strong>${money(p.montoPagado)}</strong><small>Total: ${money(p.totalVenta)}</small>${multiplePayments}</td><td>${proofs || '<span class="payments-muted">Sin comprobante</span>'}</td><td><span class="payments-badge payments-badge-${badge[0]}">${badge[1]}</span>${r.comentario ? `<p class="payments-note">${escape(r.comentario)}</p>` : ''}<small>${escape(date(r.fechaRevision))}${r.usuarioNombre ? ` · ${escape(r.usuarioNombre)}` : ''}</small></td><td>${r.estado !== 'OK' ? `<div class="payments-actions"><button class="payments-action payments-action-ok" type="button" data-ok="${p.pedidoId}" aria-label="Marcar como correcto el pago del pedido ${p.pedidoId}">Correcto</button><button class="payments-action payments-action-problem" type="button" data-problem="${p.pedidoId}" aria-label="${r.estado === 'PROBLEMA' ? 'Editar el motivo del pago incorrecto' : 'Marcar como incorrecto el pago'} del pedido ${p.pedidoId}">${r.estado === 'PROBLEMA' ? 'Editar' : 'Incorrecto'}</button></div>` : '<span class="payments-muted">Revisión completada</span>'}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="payments-empty"><strong>No hay pagos en esta vista</strong><p>Probá otra pestaña o ajustá los filtros de búsqueda.</p></td></tr>';
         updatePage();
     }

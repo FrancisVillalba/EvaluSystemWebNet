@@ -622,7 +622,8 @@ public record PagoVentaImpresionDto(
     string FormaPagoId,
     decimal Monto,
     string? RutaComprobante,
-    string? NombreComprobante);
+    string? NombreComprobante,
+    Guid? PagoMultipleId);
 
 public record PagoVentaImpresionRequest(
     int VentaImpresionId,
@@ -740,3 +741,13 @@ public record ImpresionDevolverDto(
 public record NotificacionDto(long Id, string Tipo, string Titulo, string Mensaje, int PedidoId, int? DetalleId, string? Producto, string Cliente, string? Comentario, bool Leida, DateTime FechaCreacion, DateTime? FechaLectura);
 public record NotificacionesResumenDto(int NoLeidas, IEnumerable<NotificacionDto> Items);
 
+
+public record AplicacionPagoRequest(int VentaImpresionId, decimal Monto);
+
+public record PagoMultipleRequest(
+    Guid PagoMultipleId,
+    string FormaPagoId,
+    decimal MontoTotal,
+    string? RutaComprobante,
+    string? NombreComprobante,
+    IReadOnlyList<AplicacionPagoRequest?> Aplicaciones);

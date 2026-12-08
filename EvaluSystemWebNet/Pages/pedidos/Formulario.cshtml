@@ -1,4 +1,4 @@
-﻿@page
+@page
 @{
     var embedded = string.Equals(Request.Query["embedded"], "1", StringComparison.OrdinalIgnoreCase);
     Layout = embedded ? "_ModalLayout" : "_AppLayout";
@@ -827,7 +827,8 @@
                 ? payments.map(payment => `
                     <tr>
                         <td>${escapeHtml(paymentDate(payment.fechaHora))}</td>
-                        <td>${escapeHtml(paymentMethodName(payment.formaPagoId))}</td>
+                        <td>${escapeHtml(paymentMethodName(payment.formaPagoId))}
+                            ${payment.pagoMultipleId ? '<br><small>Pago múltiple</small>' : ''}</td>
                         <td class="payment-history-amount">Gs. ${Number(payment.monto || 0).toLocaleString("es-PY")}</td>
                         <td>${payment.rutaComprobante
                             ? `<a class="payment-history-download" href="${escapeHtml(downloadUrl(payment.rutaComprobante, payment.nombreComprobante))}" download="${escapeHtml(payment.nombreComprobante || "comprobante")}" aria-label="Descargar ${escapeHtml(payment.nombreComprobante || "comprobante")}" title="${escapeHtml(payment.nombreComprobante || "Descargar comprobante")}">
@@ -836,15 +837,17 @@
                                </a>`
                             : `<span class="payment-history-no-proof">Sin comprobante</span>`}</td>
                         <td>${escapeHtml(paymentUserName(payment.usuarioId))}</td>
-                        <td><button class="payment-history-delete" type="button" data-delete-payment="${payment.id}" aria-label="Eliminar pago" title="Eliminar pago"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></td>
+                        <td><button class="payment-history-delete" type="button" data-delete-payment="${payment.id}" data-multiple-payment="${Boolean(payment.pagoMultipleId)}" aria-label="Eliminar pago" title="Eliminar pago"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></td>
                     </tr>`).join("")
                 : `<tr><td colspan="6" class="payment-history-empty">Sin pagos registrados</td></tr>`;
         }
 
-        async function deletePayment(paymentId) {
+        async function deletePayment(paymentId, multiple) {
             const confirmed = await showConfirmDialog({
                 title: "Eliminar pago",
-                message: "¿Seguro que desea eliminar este pago? El monto pagado del pedido se recalculará.",
+                message: multiple
+                    ? "¿Desea eliminar el pago múltiple completo? Se recalculará el saldo de todos los pedidos asociados."
+                    : "¿Seguro que desea eliminar este pago? El monto pagado del pedido se recalculará.",
                 confirmText: "Eliminar pago",
                 cancelText: "Conservar"
             });
@@ -1615,7 +1618,7 @@
         orderBudgetAction.addEventListener("click", downloadBudgetPdf);
         paymentHistoryBody.addEventListener("click", function (event) {
             const button = event.target.closest("[data-delete-payment]");
-            if (button) deletePayment(Number(button.dataset.deletePayment));
+            if (button) deletePayment(Number(button.dataset.deletePayment), button.dataset.multiplePayment === "true");
         });
         registerPaymentAction.addEventListener("click", openPaymentModal);
         document.getElementById("payment-modal-close").addEventListener("click", closePaymentModal);

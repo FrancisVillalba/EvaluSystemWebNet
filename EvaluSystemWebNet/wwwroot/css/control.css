@@ -287,6 +287,18 @@
 }
 .order-flow-button { color: #65429a; background: #f0e9fb; }
 
+#seller-orders-sales-tab .orders-actions-inner {
+    gap: 5px;
+}
+
+#seller-orders-sales-tab .orders-actions-inner .orders-edit {
+    min-width: 54px;
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
 @media (width <= 620px) {
   .order-flow-event-heading { flex-direction: column; gap: 4px; }
 }

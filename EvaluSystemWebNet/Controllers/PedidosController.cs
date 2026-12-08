@@ -243,6 +243,21 @@ public class PedidosController : ControllerBase
             : StatusCode(result.StatusCode, new { message = result.ErrorMessage });
     }
 
+    [HttpPost("pagos-multiples")]
+    public async Task<IActionResult> CreateMultiplePayments(
+        [FromBody] PagoMultipleRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _backendApiClient.PostResultAsync<IEnumerable<PagoVentaImpresionDto>>(
+            "api/PagosVentasImpresion/multiple",
+            request,
+            cancellationToken);
+
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : StatusCode(result.StatusCode, new { message = result.ErrorMessage });
+    }
+
     [HttpGet("{id:int}/pagos")]
     public async Task<ActionResult<IEnumerable<PagoVentaImpresionDto>>> GetPayments(
         int id,
